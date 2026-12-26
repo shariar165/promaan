@@ -2,7 +2,7 @@
 
 - [x] Phase 1: scaffold, schema, document tools, seed, store, access policy, audit chain, UI kit, shell, Pipeline, first deploy
 - [x] Phase 2: intake, matrix, decision, library, studio, review, API, agents, copilot, plan, submit, memory, admin, audit, public pages
-- [x] Phase 3: eval, live smoke test (API, desktop, phone, journey, files), fixes, final deploy
+- [x] Phase 3: eval, live smoke test (API, desktop, phone, journey, files, clicks), fixes, final deploy
 
 On "Continue": read this file, then run `npm run check` and pick up the first open line.
 

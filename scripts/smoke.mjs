@@ -1,5 +1,5 @@
 /**
- * Live check: node scripts/smoke.mjs <url> [api|desktop|phone|journey|files|all]
+ * Live check: node scripts/smoke.mjs <url> [api|desktop|phone|journey|files|clicks|all]
  * The parts do not depend on each other, so they can run side by side. Each takes about a minute or less.
  */
 import { chromium } from "playwright-core";
@@ -204,7 +204,64 @@ async function files() {
   await b.close();
 }
 
-const jobs = { api, desktop: () => layout(1440), phone: () => layout(375), journey, files };
+/** The main buttons that change data or the view. Each flow is its own visitor, so they run side by side. */
+async function clicks() {
+  const b = await launch();
+  const errors = [];
+  const visit = async (path) => { const p = await (await b.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" })).newPage(); p.setDefaultTimeout(12000); errors.push(watch(p)); await p.goto(base + path, { waitUntil: "load" }); await p.waitForTimeout(1200); return p; };
+  const saved = (p) => p.evaluate(() => JSON.parse(localStorage.getItem("promaan-sandbox-v1") ?? "{}").state?.overlay.up ?? {});
+  const until = async (p, fn, ms = 12000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn().catch(() => false)) return true; await p.waitForTimeout(200); } return false; };
+  const main = (p) => p.locator("main").innerText();
+  const flows = {
+    "the addendum is applied and moves the deadline": async () => {
+      const p = await visit("/app/matrix?bid=bid-health");
+      await p.getByRole("tab", { name: /addend/i }).click();
+      await p.getByRole("button", { name: "Apply addendum" }).first().click();
+      return until(p, async () => JSON.stringify((await saved(p)).opportunities?.["bid-health"] ?? {}).includes("2027-01-21"));
+    },
+    "a bid decision is recorded with its reason": async () => {
+      const p = await visit("/app/decision?bid=bid-health"), reason = "Smoke test: strong fit, the ISO gate is open.";
+      await p.getByLabel(/^Reason/).first().fill(reason);
+      await p.getByRole("button", { name: "Record decision" }).click();
+      return until(p, async () => JSON.stringify(await saved(p)).includes(reason));
+    },
+    "a reviewer approves a section in Review": async () => {
+      const p = await visit("/app/review?bid=bid-health");
+      await p.getByLabel("Acting as").first().selectOption("p-farah");
+      await p.waitForTimeout(1000);
+      const approved = async () => Object.values((await saved(p)).sections ?? {}).filter((s) => s.status === "approved").length;
+      const before = await approved();
+      await p.getByRole("button", { name: "Approve", exact: true }).first().click();
+      return until(p, async () => (await approved()) > before);
+    },
+    "Copilot answers a question with its sources": async () => {
+      const p = await visit("/app/copilot?bid=bid-health"), before = (await main(p)).length;
+      await p.getByLabel("Your question").fill("What is still missing?");
+      await p.getByRole("button", { name: "Send", exact: true }).click();
+      return until(p, async () => { const t = await main(p); return t.length > before + 200 && /clause/i.test(t); });
+    },
+    "Bangla and dark theme work and stay on across pages at 375 px": async () => {
+      const p = await visit("/app"), paint = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor), light = await paint();
+      await p.getByRole("button", { name: "Dark theme" }).first().click();
+      await p.getByRole("button", { name: "বাংলা" }).first().click();
+      await p.setViewportSize({ width: 375, height: 812 });
+      const bad = [];
+      for (const path of ["/app", "/app/matrix", "/app/studio", "/app/review", "/app/submit"]) {
+        await p.goto(base + path, { waitUntil: "load" }); await p.waitForTimeout(900);
+        const h = await p.locator("h1").first().innerText(), sw = await p.evaluate(() => document.documentElement.scrollWidth);
+        if (!/[\u0980-\u09FF]/.test(h) || sw > 375 || (await paint()) === light) bad.push(`${path} h1="${h}" width=${sw}`);
+        if (process.env.SMOKE_SHOTS) await p.screenshot({ path: `${process.env.SMOKE_SHOTS}/bn${path.replace(/\//g, "_")}.png` });
+      }
+      if (bad.length) throw new Error(bad.join("; "));
+      return true;
+    },
+  };
+  await Promise.all(Object.entries(flows).map(async ([name, run]) => { try { check(name, await run()); } catch (e) { check(name, false, e.message); } }));
+  check("no console errors while clicking", errors.flat().length === 0, errors.flat().join(" | "));
+  await b.close();
+}
+
+const jobs = { api, desktop: () => layout(1440), phone: () => layout(375), journey, files, clicks };
 await Promise.all((part === "all" ? Object.keys(jobs) : [part]).map((k) => jobs[k]().catch((e) => check(`${k} part finished`, false, e.message))));
 const failed = results.filter((r) => !r.pass);
 console.log(`\n${part}: ${results.length - failed.length}/${results.length} passed on ${base}`);
