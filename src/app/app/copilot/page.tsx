@@ -1,4 +1,4 @@
 import type { Metadata } from "next";
-import { PageHead } from "@/components/app-shell";
-export const metadata: Metadata = { title: "Copilot" };
-export default function Page() { return <PageHead title="Copilot" intro="Ask about any bid, in English or Bangla." />; }
+import { Copilot } from "@/components/app/copilot";
+export const metadata: Metadata = { title: "Copilot", description: "Ask about any bid, in English or Bangla, and see the sources of each answer." };
+export default function Page() { return <Copilot />; }

@@ -73,12 +73,13 @@ export function buildSeed(): DB {
   };
   const mark = (bid: string, refs: string[], status: Requirement["status"]) => { db.requirements = db.requirements.map((r) => (r.opportunity_id === bid && refs.includes(r.ref) ? { ...r, status } : r)); };
 
-  add(HEALTH, "bid-health", "org-meghna", "p-nusrat", ["p-nusrat", "p-tanvir"], { stage: "draft", deadline_confirmed: true, eligibility_confirmed: true, summary: "Electronic health records for one hospital, six health complexes and forty-two community clinics, with training and a year of support." }, (i) => i !== 4);
+  add(HEALTH, "bid-health", "org-meghna", "p-nusrat", ["p-nusrat", "p-tanvir"], { stage: "draft", deadline_confirmed: true, eligibility_confirmed: true, summary: "Electronic health records for one hospital, six health complexes and forty-two community clinics, with training and a year of support." }, () => true);
   add(BANGLA, "bid-portal", "org-meghna", "p-nusrat", ["p-nusrat", "p-tanvir"], { stage: "qualify", summary: "A Bangla tender for a simple portal with 22 citizen services." }, () => false);
   add(CLIMATE, "bid-climate", "org-lakeshore", "p-achieng", ["p-achieng"], { stage: "draft", deadline_confirmed: true, eligibility_confirmed: true, summary: "A grant for climate-smart farming and early warning around the lake." }, (i) => i < 3);
   add(AFTERSCHOOL, "bid-afterschool", "org-cedar", "p-laura", ["p-laura"], { stage: "review", deadline_confirmed: true, eligibility_confirmed: true, summary: "After-school learning at four school sites for at least 240 students." }, () => true);
   add(RULEBOOK, "bid-zero", "org-promaan", "p-shariar", ["p-shariar"], { stage: "submitted", deadline_confirmed: true, eligibility_confirmed: true, synthetic: false, summary: "The contest is the RFP, and this app is the answer." }, () => false);
-  mark("bid-health", ["4.7", "4.8", "6.1", "6.2", "6.6", "2.6"], "answered");
+  mark("bid-health", ["4.7", "4.8", "6.1", "6.2", "6.3", "6.6", "2.6"], "answered");
+  mark("bid-zero", ["1.1", "1.2", "1.3", "1.4", "2.1", "2.2", "2.3", "3.1", "3.2", "3.3", "3.4", "3.5"], "answered");
   mark("bid-climate", ["6.1", "6.2", "6.3", "6.4", "6.7"], "answered");
   mark("bid-afterschool", ["4.5", "4.7", "6.1", "6.2", "6.3", "6.4", "7.2", "7.4"], "answered");
   db.tasks = db.tasks.map((t) => (t.opportunity_id === "bid-afterschool" && ["questions", "evidence", "draft"].includes(t.kind) ? { ...t, status: "done" } : t));
@@ -132,9 +133,9 @@ export function buildSeed(): DB {
   past("bid-past-4", "Land records helpdesk", "Shimul District Office", 310, "lost", "BDT 4,500,000", "The team had no direct experience with land records.");
 
   const f = { fit: 83, evidence: 78, capacity: 66, value: 70, competition: 50 };
-  const s = scoreBid(f);
-  db.bid_scores.push({ id: "bs-health", opportunity_id: "bid-health", factors: f, weights: { fit: 30, evidence: 25, capacity: 20, value: 15, competition: 10 }, total: s.total, verdict: s.verdict, failed_gates: [] });
-  db.decisions.push({ id: "dec-health", opportunity_id: "bid-health", choice: "bid", reason: "Two past projects match closely. The ISO renewal must arrive before the deadline.", score: s.total, by: "p-nusrat", at: ago(7) });
+  const s = scoreBid(f, undefined, ["2.5"]);
+  db.bid_scores.push({ id: "bs-health", opportunity_id: "bid-health", factors: f, weights: { fit: 30, evidence: 25, capacity: 20, value: 15, competition: 10 }, total: s.total, verdict: s.verdict, failed_gates: ["2.5"] });
+  db.decisions.push({ id: "dec-health", opportunity_id: "bid-health", choice: "bid", reason: "Two past projects match closely. The ISO audit is booked for 4 January, so the gate should clear before the deadline.", score: s.total, by: "p-nusrat", at: ago(7) });
   db.memories.push(
     { id: "mem-style", org_id: "org-meghna", kind: "organisation", text: "Write in short, plain sentences. Say “health workers”, not “resources”.", source: "Confirmed by Nusrat Jahan", confirmed_by: "p-nusrat", created_at: ago(60), expires_at: null, paused: false },
     { id: "mem-fact", org_id: "org-meghna", kind: "organisation", text: "The firm's full name is Meghna Digital. Use it on first mention.", source: "Confirmed by Imran Chowdhury", confirmed_by: "p-imran", created_at: ago(58), expires_at: null, paused: false },

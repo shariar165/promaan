@@ -1,12 +1,17 @@
 {
-  "name": "promaan-tmp",
-  "version": "0.1.0",
+  "name": "promaan",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seed": "tsx scripts/build-seed.ts",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "eval": "tsx scripts/eval.ts",
+    "check": "tsc --noEmit && npm test && npm run eval",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
@@ -40,5 +45,9 @@
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5"
+  },
+  "description": "Promaan answers RFPs, grants and tenders with proof",
+  "engines": {
+    "node": ">=22"
   }
 }

@@ -9,7 +9,7 @@ function BidParam() {
   const bid = useSearchParams().get("bid");
   const path = usePathname();
   const ready = useStore((s) => s.ready), db = useStore((s) => s.db), org = useStore((s) => s.session.org_id), setActiveBid = useStore((s) => s.setActiveBid);
-  useEffect(() => { if (ready && bid && db.opportunities.some((o) => o.id === bid && o.org_id === org)) setActiveBid(bid); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [ready, bid, path]);
+  useEffect(() => { if (ready && bid && db.opportunities.some((o) => o.id === bid && o.org_id === org)) setActiveBid(bid); }, [ready, bid, path, db.opportunities, org, setActiveBid]);
   return null;
 }
 /** Seed first, then the visitor's own changes after mount. */

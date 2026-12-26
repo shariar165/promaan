@@ -49,6 +49,9 @@ type State = {
   deleteWorkspace: () => void; restoreWorkspace: () => void; resetDemo: () => Promise<void>; hydrate: () => Promise<void>;
 };
 
+/** A deleted workspace can be restored for 7 days. After that its rows are dropped from this browser. */
+export const undoOver = (deletedAt: string) => Date.now() - Date.parse(deletedAt) > 7 * 86_400_000;
+
 let queue: Promise<void> = Promise.resolve();
 export const useStore = create<State>()(
   persist(
@@ -119,7 +122,11 @@ export const useStore = create<State>()(
         await useStore.persist.rehydrate();
         const pages = await allPages().catch(() => [] as Page[]);
         set((s) => {
-          const overlay = pages.length ? { ...s.overlay, up: { ...s.overlay.up, pages: Object.fromEntries(pages.map((p) => [p.id, p])) } } : s.overlay;
+          let overlay = pages.length ? { ...s.overlay, up: { ...s.overlay.up, pages: Object.fromEntries(pages.map((p) => [p.id, p])) } } : s.overlay;
+          for (const [org, at] of Object.entries(s.deletedAt)) if (undoOver(at)) {
+            const mine = scopeDb(mergeAll(overlay), org);
+            overlay = { ...overlay, up: Object.fromEntries((Object.keys(overlay.up) as TableName[]).filter((t) => !["agents", "automations", "feature_flags"].includes(t)).map((t) => { const ids = new Set((mine[t] as AnyRow[]).map((r) => r.id)); return [t, Object.fromEntries(Object.entries(overlay.up[t] ?? {}).filter(([id]) => !ids.has(id)))]; })) };
+          }
           return { overlay, db: mergeAll(overlay), ready: true };
         });
         setCurrentProfile(get().session.profile_id);

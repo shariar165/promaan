@@ -42,9 +42,9 @@ export const monthsIn = (s: string) => {
 };
 
 const GLOSSARY: Record<string, string> = {
-  সফটওয়্যার: "software", অভিজ্ঞতা: "experience project", স্বাস্থ্য: "health", প্রশিক্ষণ: "training", নিরাপত্তা: "security", সনদ: "certificate", নিবন্ধন: "registration", নিবন্ধিত: "registered registration",
+  সফটওয়্যার: "software", অভিজ্ঞতা: "experience project", স্বাস্থ্য: "health", প্রশিক্ষণ: "training", নিরাপত্তা: "security", সনদ: "certificate", নিবন্ধন: "registration", নিবন্ধিত: "registered legal",
   ট্রেড: "trade", লাইসেন্স: "licence", কর: "tax", আয়কর: "tax", ভ্যাট: "tax VAT", প্রকল্প: "project", প্রকল্পের: "project", দল: "team staff", জনবল: "team staff", সহায়তা: "support", তথ্য: "data", ব্যাকআপ: "backup", অভিগম্যতা: "accessibility",
-  পদ্ধতি: "method approach", কর্মপরিকল্পনা: "work plan", বাংলা: "bangla", মোবাইল: "mobile offline", ব্যবস্থাপক: "manager", বছরের: "years", পোর্টাল: "portal web", সুরক্ষা: "protection security", রক্ষণাবেক্ষণ: "maintenance support",
+  পদ্ধতি: "method approach", কর্মপরিকল্পনা: "work plan", বাংলা: "bangla", মোবাইল: "mobile offline", ব্যবস্থাপক: "manager", বছরের: "years", পোর্টাল: "portal web", সুরক্ষা: "protection security", সুরক্ষিত: "security data", পরিবর্তনের: "change", হিসাব: "audit trail", ইংরেজি: "english", কর্মীকে: "workers", ব্যক্তিগত: "patient privacy", রক্ষণাবেক্ষণ: "maintenance support",
   expérience: "experience", formation: "training", sécurité: "security", données: "data", santé: "health", équipe: "team", projet: "project", projets: "project", certificat: "certificate", enregistrement: "registration", calendrier: "work plan", logiciel: "software", maintenance: "support",
   experiencia: "experience", capacitación: "training", seguridad: "security", datos: "data", salud: "health", equipo: "team", proyecto: "project", proyectos: "project", certificado: "certificate", registro: "registration", cronograma: "work plan", soporte: "support",
 };

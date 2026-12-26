@@ -1,4 +1,4 @@
 import type { Metadata } from "next";
-import { PageHead } from "@/components/app-shell";
+import { Review } from "@/components/app/review";
 export const metadata: Metadata = { title: "Review" };
-export default function Page() { return <PageHead title="Review" intro="Read the bid as an evaluator would, and clear every blocker." />; }
+export default function Page() { return <Review />; }

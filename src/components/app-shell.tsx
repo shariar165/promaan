@@ -1,13 +1,14 @@
 "use client";
-import { BookOpen, CalendarClock, ClipboardCheck, FileInput, Gauge, Kanban, ListChecks, Menu, MessageSquareText, NotebookPen, RotateCcw, Scale, Send, ShieldCheck, Brain, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarClock, FileInput, Gauge, Kanban, ListChecks, Menu, MessageSquareText, NotebookPen, RotateCcw, Scale, Send, ShieldCheck, Brain, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ROLE_LABEL } from "@/lib/authorize";
+import { api } from "@/lib/client";
 import type { Health } from "@/lib/contracts";
 import { SEED } from "@/lib/seed";
-import { usePromaan, useStore, useT } from "@/lib/store";
+import { undoOver, usePromaan, useStore, useT } from "@/lib/store";
 import { common } from "@/i18n/common";
 import { Logo } from "./logo";
 import { LangButton, ThemeButton } from "./top-controls";
@@ -38,7 +39,7 @@ export function PersonaSelect({ className }: { className?: string }) {
 export function BidSelect({ className }: { className?: string }) {
   const { db, activeBid, setActiveBid } = usePromaan();
   const t = useT(common);
-  const live = db.opportunities.filter((o) => o.outcome === "pending");
+  const live = db.opportunities.filter((o) => o.outcome === "pending" || o.id === activeBid);
   if (!live.length) return null;
   return <label className={cn("block min-w-0 text-xs text-mute", className)}>{t.bid}<Select className="mt-1" value={live.some((b) => b.id === activeBid) ? activeBid : live[0].id} onChange={(e) => setActiveBid(e.target.value)}>{live.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}</Select></label>;
 }
@@ -60,7 +61,7 @@ export function PageHead({ title, intro, actions, bid = true }: { title: string;
 function NavLinks({ onGo }: { onGo?: () => void }) {
   const path = usePathname();
   const t = useT(common);
-  return <>{GROUPS.map((g) => <div key={g.key} className="mb-3"><p className="px-3 pb-1 text-xs text-mute">{t[g.key]}</p><ul>{g.items.map(({ href, key, icon: I }) => <li key={href}><Link href={href} onClick={onGo} aria-current={path === href ? "page" : undefined} className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm hover:bg-stamp-soft aria-[current=page]:bg-stamp-soft aria-[current=page]:font-semibold aria-[current=page]:text-stamp lg:min-h-9"><I aria-hidden className="size-4 shrink-0" />{t[key]}</Link></li>)}</ul></div>)}</>;
+  return <>{GROUPS.map((g) => <div key={g.key} className="mb-2"><p className="px-3 pb-1 text-xs text-mute">{t[g.key]}</p><ul>{g.items.map(({ href, key, icon: I }) => <li key={href}><Link href={href} onClick={onGo} aria-current={path === href ? "page" : undefined} className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm hover:bg-stamp-soft aria-[current=page]:bg-stamp-soft aria-[current=page]:font-semibold aria-[current=page]:text-stamp"><I aria-hidden className="size-4 shrink-0" />{t[key]}</Link></li>)}</ul></div>)}</>;
 }
 export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -80,7 +81,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </aside>
       <header className="no-print sticky top-0 z-10 flex items-center justify-between gap-2 border-b bg-paper px-4 py-1 sm:px-6"><div className="lg:hidden"><Logo href="/" /></div><p className="hidden truncate text-sm text-mute lg:block">{org?.name}, {org?.city}</p><div className="flex items-center gap-1"><ModePill /><LangButton /><ThemeButton /></div></header>
       <main id="main" className="mx-auto max-w-7xl px-4 pb-12 pt-6 sm:px-6">
-        {deleted ? <div className="mx-auto max-w-md py-16 text-center"><h1 className="text-2xl">{t.deletedTitle}</h1><p className="mt-2 text-mute">{t.deletedText}</p><Button variant="primary" className="mt-5" onClick={() => { const v = can("workspace.delete"); if (v.ok) restoreWorkspace(); else toast.error(v.reason); }}>{t.restore}</Button></div> : children}
+        {deleted ? <div className="mx-auto max-w-md py-16 text-center"><h1 className="text-2xl">{t.deletedTitle}</h1><p className="mt-2 text-mute">{t.deletedText}</p>{!undoOver(deleted) && <Button variant="primary" className="mt-5" onClick={() => { const v = can("workspace.delete"); if (!v.ok) { toast.error(v.reason); return; } api("/api/admin", { action: "workspace.restore", target: org.id }).then(() => restoreWorkspace(), (e: Error) => toast.error(e.message)); }}>{t.restore}</Button>}</div> : children}
       </main>
       <nav aria-label="App" className="no-print fixed inset-x-0 bottom-0 z-20 flex border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
         {ALL.filter((i) => PHONE.includes(i.href)).map(({ href, key, icon: I }) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={tab}><I aria-hidden className="size-5" />{t[key]}</Link>)}

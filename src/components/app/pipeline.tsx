@@ -26,7 +26,7 @@ function BidCard({ v }: { v: BidView }) {
   const t = useT(pipeline), c = useT(common);
   const { bid, readiness, blockers, next } = v;
   if (bid.outcome !== "pending")
-    return <li className="border-t py-3 first:border-t-0"><p className="font-serif text-base leading-snug">{bid.title}</p><p className="text-xs text-mute">{bid.issuer}</p><div className="mt-1.5 flex items-start gap-2"><Pill tone={bid.outcome === "won" ? "ok" : "bad"}>{bid.outcome === "won" ? t.won : t.lost}</Pill></div><p className="mt-1.5 text-xs text-mute">{bid.outcome_reason}</p></li>;
+    return <li className="border-t py-3 first:border-t-0"><p className="font-serif text-base leading-snug">{bid.title}</p><p className="text-xs text-mute">{bid.issuer}</p><div className="mt-1.5 flex items-start gap-2"><Pill tone={bid.outcome === "won" ? "ok" : bid.outcome === "lost" ? "bad" : "mute"}>{bid.outcome === "won" ? t.won : bid.outcome === "lost" ? t.lost : t.noBid}</Pill></div><p className="mt-1.5 text-xs text-mute">{bid.outcome_reason}</p></li>;
   return (
     <li><Card className="p-4 sm:p-4">
       <div className="flex items-start gap-3">

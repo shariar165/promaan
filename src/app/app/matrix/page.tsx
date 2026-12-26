@@ -1,4 +1,4 @@
 import type { Metadata } from "next";
-import { PageHead } from "@/components/app-shell";
+import { Matrix } from "@/components/app/matrix";
 export const metadata: Metadata = { title: "Matrix" };
-export default function Page() { return <PageHead title="Matrix" intro="Every requirement with its exact quote, owner, status and evidence." />; }
+export default function Page() { return <Matrix />; }

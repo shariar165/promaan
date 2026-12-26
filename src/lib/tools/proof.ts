@@ -5,6 +5,7 @@
 import MiniSearch from "minisearch";
 import type { EvidenceChunk, EvidenceItem, Proof, Requirement, Section, Sentence } from "../schema";
 import { isExpired, nowMs } from "../time";
+import { detectLanguage } from "./extract";
 import { checkPolicy } from "./guardian";
 import { contentStems, countWords, expandQuery, isStop, monthsIn, numbersIn, rawWords, splitSentences, squash, stem } from "./words";
 
@@ -91,8 +92,9 @@ export function chunkItem(item: EvidenceItem): EvidenceChunk[] {
   return out;
 }
 
-export type Hit = { chunk: EvidenceChunk; item: EvidenceItem; score: number };
-type Index = { mini: MiniSearch; map: Map<string, { chunk: EvidenceChunk; item: EvidenceItem }> };
+/** `rarity` tells how telling a word is in this library: words found nowhere weigh most. */
+export type Hit = { chunk: EvidenceChunk; item: EvidenceItem; score: number; rarity?: (stem: string) => number };
+type Index = { mini: MiniSearch; map: Map<string, { chunk: EvidenceChunk; item: EvidenceItem }>; rarity: (stem: string) => number };
 const cache = new WeakMap<EvidenceItem[], Index>();
 function indexOf(items: EvidenceItem[]): Index {
   const hit = cache.get(items);
@@ -101,14 +103,17 @@ function indexOf(items: EvidenceItem[]): Index {
   for (const item of items) for (const chunk of chunkItem(item)) map.set(chunk.id, { chunk, item });
   const mini = new MiniSearch({ fields: ["title", "text", "kind"], processTerm: (t) => { const w = t.toLowerCase(); return isStop(w) || w.length < 2 ? null : stem(w); }, searchOptions: { boost: { title: 2 }, prefix: (t) => t.length > 4, fuzzy: false } });
   mini.addAll([...map.values()].map(({ chunk, item }) => ({ id: chunk.id, title: chunk.title, text: chunk.text, kind: item.kind })));
-  const idx = { mini, map };
+  const df = new Map<string, number>();
+  for (const { chunk, item } of map.values()) for (const w of new Set(contentStems(`${item.kind} ${chunk.title} ${chunk.text}`))) df.set(w, (df.get(w) ?? 0) + 1);
+  const rarity = (w: string) => Math.log((map.size + 1) / ((df.get(w) ?? 0) + 1)) + 0.3;
+  const idx = { mini, map, rarity };
   cache.set(items, idx);
   return idx;
 }
 /** Top passages from approved, unexpired items. `blocked` names good matches that may not be cited, and why. */
 export function searchEvidence(query: string, items: EvidenceItem[], opts: { limit?: number; now?: number; publicOnly?: boolean } = {}): { hits: Hit[]; blocked: { item: EvidenceItem; why: string }[] } {
   if (!items.length || !query.trim()) return { hits: [], blocked: [] };
-  const { mini, map } = indexOf(items);
+  const { mini, map, rarity } = indexOf(items);
   const hits: Hit[] = [];
   const blocked: { item: EvidenceItem; why: string }[] = [];
   for (const r of mini.search(expandQuery(query))) {
@@ -117,18 +122,28 @@ export function searchEvidence(query: string, items: EvidenceItem[], opts: { lim
     const u = usable(row.item, opts.now);
     if (!u.ok) { if (blocked.length < 3 && r.score > 6 && !blocked.some((b) => b.item.id === row.item.id)) blocked.push({ item: row.item, why: u.why }); continue; }
     if (opts.publicOnly && row.item.class !== "Public") continue;
-    if (hits.length < (opts.limit ?? 5)) hits.push({ ...row, score: Math.round(r.score * 10) / 10 });
+    if (hits.length < (opts.limit ?? 5)) hits.push({ ...row, score: Math.round(r.score * 10) / 10, rarity });
   }
   return { hits, blocked };
 }
-/** How strongly the best passage answers a requirement: share of the requirement's key words it holds. */
+/** How strongly a passage answers a requirement: share of the requirement's key words it holds, rare words counting more. */
 export function supportFor(req: Pick<Requirement, "quote" | "title">, hit: Hit | undefined): number {
   if (!hit) return 0;
-  const need = [...new Set(contentStems(expandQuery(req.quote)))].filter((w) => !/^\d+$/.test(w));
-  const have = new Set(contentStems(`${hit.item.kind} ${hit.chunk.title} ${hit.chunk.text}`));
-  return need.length ? need.filter((w) => have.has(w)).length / need.length : 0;
+  const body = `${hit.item.kind} ${hit.chunk.title} ${hit.chunk.text}`;
+  // A named certificate is all or nothing: ISO 9001 never supports a clause that asks for ISO/IEC 27001.
+  const certs = req.quote.match(CERT) ?? [];
+  if (certs.length && !certs.some((c) => (body.match(CERT) ?? []).map(normCert).includes(normCert(c)))) return 0;
+  const have = new Set(contentStems(body));
+  // Clauses in another language are compared through the glossary, and need at least two shared terms.
+  const extra = expandQuery(req.quote).slice(req.quote.length).trim();
+  const foreign = !!extra && detectLanguage(req.quote) !== "en" && /[\u0980-\u09FF]/.test(req.quote) !== /[\u0980-\u09FF]/.test(body);
+  const need = [...new Set(contentStems(foreign ? extra : expandQuery(req.quote)))].filter((w) => !/^\d+$/.test(w));
+  if (foreign && need.filter((x) => have.has(x)).length < 2) return 0;
+  const w = hit.rarity ?? (() => 1);
+  const total = need.reduce((s, x) => s + w(x), 0);
+  return total ? need.filter((x) => have.has(x)).reduce((s, x) => s + w(x), 0) / total : 0;
 }
-export const MIN_SUPPORT = 0.24;
+export const MIN_SUPPORT = 0.3;
 
 export type DraftSentence = Pick<Sentence, "text" | "evidence_ids" | "requirement_ids" | "proof" | "reason" | "ai_written">;
 /** Offline Proposal Writer: assembles a section from approved library passages, each with its citation. */
@@ -141,7 +156,10 @@ export function draftOffline(section: Pick<Section, "title">, reqs: Requirement[
     const ranked = hits.map((h) => ({ h, s: supportFor(r, h) })).sort((a, b) => b.s - a.s);
     const best = ranked[0];
     if (!best || best.s < MIN_SUPPORT) {
-      if (r.strength === "must") { unanswered.push(r.id); out.push({ text: `Evidence needed: ${r.title.replace(/…$/, "")}.`, evidence_ids: [], requirement_ids: [r.id], proof: "red", reason: "Evidence needed: nothing in the library answers this yet", ai_written: true }); }
+      // Forms, limits and delivery rules are done by a person, so they never become a sentence in the draft.
+      const process = r.type === "submission" || r.type === "format" || /\b(?:Form|Annex)\s+[A-Z]{0,3}-?\d/.test(r.quote);
+      if (r.strength === "must") unanswered.push(r.id);
+      if (r.strength === "must" && !process) { out.push({ text: `Evidence needed: ${r.title.replace(/…$/, "")}.`, evidence_ids: [], requirement_ids: [r.id], proof: "red", reason: "Evidence needed: nothing in the library answers this yet", ai_written: true }); }
       continue;
     }
     const need = new Set(contentStems(expandQuery(r.quote)));
