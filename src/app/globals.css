@@ -29,6 +29,8 @@
   body { background: var(--paper); color: var(--ink); font-family: var(--font-sans); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
   h1, h2, h3 { font-family: var(--font-serif); font-weight: 600; line-height: 1.2; text-wrap: balance; letter-spacing: -0.01em; }
   p { text-wrap: pretty; }
+  /* Grid children may shrink, so wide tables scroll in their own box and never widen the page. */
+  .grid > *, section { min-width: 0; }
   button, [role="button"], select, summary, label:has(input[type="checkbox"]) { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; border-radius: 3px; }

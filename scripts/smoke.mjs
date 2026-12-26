@@ -166,7 +166,7 @@ async function journey() {
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: /tanvir/i }).first().click();
   await page.waitForTimeout(1200);
-  await page.getByRole("button", { name: /try/i }).first().click();
+  await page.getByRole("button", { name: /approve a section/i }).first().click();
   check("demo admin shows the 403 for a contributor", await until(async () => /403/.test(await page.locator("main").innerText())));
   check("no console errors on the journey (expected 403 aside)", errors.filter((e) => !/status of 403|status of 429/.test(e)).length === 0, errors.join(" | "));
   await b.close();
