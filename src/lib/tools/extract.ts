@@ -49,9 +49,9 @@ export function detectLanguage(text: string): Lang {
   return fr > en && fr >= es ? "fr" : es > en ? "es" : "en";
 }
 
-const MUST = /\b(must|shall|(?:is|are) required to|(?:is|are) required|(?:is|are) mandatory|will be rejected|will not be (?:considered|accepted|opened)|no later than)\b|অবশ্যই|বাধ্যতামূলক|আবশ্যক|(?:করতে|দিতে|থাকতে|হতে|রাখতে|নিতে|মানতে) হবে|\b(doit|doivent|devra|devront|obligatoires?|(?:est|sont) tenue?s? de|exigée?s?|debe|deben|deberá|deberán|obligatori[oa]s?|se requiere|tendrán? que)\b/iu;
+const MUST = /\b(must|shall|(?:is|are) required to|(?:is|are) required|(?:is|are) mandatory|will be rejected|will not be (?:considered|accepted|opened)|no later than)\b|অবশ্যই|বাধ্যতামূলক|আবশ্যক|(?:করতে|দিতে|থাকতে|হতে|রাখতে|নিতে|মানতে|চলতে) হবে|পারবে(?:ন)? না|\b(doit|doivent|devra|devront|obligatoires?|(?:est|sont) tenue?s? de|exigée?s?|debe|deben|deberá|deberán|obligatori[oa]s?|se requiere|tendrán? que)\b/iu;
 const SHOULD = /\b(should|(?:is|are) expected to|(?:is|are) encouraged to|(?:is|are) recommended|preferred|preference will be given)\b|উচিত|বাঞ্ছনীয়|প্রত্যাশিত|অগ্রাধিকার|\b(devrait|devraient|il est recommandé|souhaitée?s?|debería|deberían|se recomienda|se espera)\b/iu;
-const MAY = /\b(may|optional|(?:is|are) welcome to)\b|পারবেন|পারবে|পারেন|ঐচ্ছিক|\b(peut|peuvent|pourra|pourront|facultati(?:f|ve)|puede|pueden|podrá|podrán|opcional)\b/iu;
+const MAY = /\b(may|optional|(?:is|are) welcome to)\b|পারবেন(?! না)|পারবে(?!ন? না)|পারেন|ঐচ্ছিক|\b(peut|peuvent|pourra|pourront|facultati(?:f|ve)|puede|pueden|podrá|podrán|opcional)\b/iu;
 /** Sentences about what the issuer does are not duties of the bidder. */
 const ISSUER_SUBJECT = /^(?:\d[\d.]*\s+)?(?:the\s+)?(?:authority|directorate|city|fund|purchaser|bank|issuer|employer|client|department|council|secretariat|(?:evaluation |review |selection )?(?:committee|panel)|we|organi[sz]ers?|judges?)\b[^.]{0,40}\b(?:will|shall|may|must|reserves?|should|can)\b/i;
 const BIDDER = /\b(bidders?|applicants?|proposers?|offerors?|vendors?|suppliers?|contractors?|entrants?|proposals?|applications?|bids?|entr(?:y|ies))\b[^.]{0,30}\b(must|shall|should|may|(?:is|are) required)\b/i;
@@ -63,14 +63,22 @@ export function strengthOf(s: string): Strength | null {
   return null;
 }
 const RULES: [ReqType, RegExp][] = [
-  ["format", /(?:\b(?:pages?|words?|characters)\b[^.]{0,60}\b(?:exceed|more than|maximum|limit)|(?:exceed|more than|maximum(?: of)?|limited to|between)\b[^.]{0,40}\b(?:pages?|words?|characters)\b)|\b(font|margins?|line spacing|A4|letter-size|searchable PDF|single PDF|file size|megabytes|MB)\b|পৃষ্ঠার বেশি|ফন্ট|\b(police de caractères|marges?|páginas como máximo|tipo de letra)\b/iu],
+  ["format", /(?:\b(?:pages?|words?|characters)\b[^.]{0,60}\b(?:exceed|more than|maximum|limit)|(?:exceed|more than|maximum(?: of)?|limited to|between)\b[^.]{0,40}\b(?:pages?|words?|characters)\b)|\b(font|margins?|line spacing|A4|letter-size|searchable PDF|single PDF|file size|megabytes|MB|template|written in (?:English|Bangla|French|Spanish|Kiswahili))\b|পৃষ্ঠার বেশি|ফন্ট|\b(police de caractères|marges?|páginas como máximo|tipo de letra)\b/iu],
   ["submission", /\b(submitted|submit (?:the|its|their|your|one|two|all|bids?|proposals?|applications?)|submission|uploaded?|portal|sealed|envelopes?|hard cop(?:y|ies)|late (?:bids?|proposals?|applications?)|deadline|closing date|written questions|questions (?:must|may|should)|e-?mailed|links?)\b|জমা দিতে|দাখিল|পোর্টালে|\b(soumis(?:es?)?|dépôt|remis(?:es)?|presentarse|presentada|entrega)\b/iu],
   ["eligibility", /\b(eligib\w*|registered|registration|licen[cs]ed?|legal entity|501\(c\)|years? (?:of|in) (?:experience|operation|business)|turnover|annual (?:budget|revenue)|debarred|tax (?:clearance|identification|exempt)|suspended|completed at least|good standing|individual entry|entered? (?:alone|individually))\b|ট্রেড লাইসেন্স|নিবন্ধিত|আয়কর|বছরের অভিজ্ঞতা|\b(éligib\w*|immatricul\w*|elegib\w*|inscrit[oa]s?|registrad[oa]s?)\b/iu],
-  ["contract", /\b(contract(?:or|ual)?|liabilit\w+|indemnif\w+|insurance|warrant(?:y|ies)|payments?|invoices?|liquidated|intellectual property|terminat\w+|performance security|source code|sub-?contract\w*|disbursements?|audit rights|own(?:s|ership)\b[^.]{0,20}\bdata)\b|চুক্তি|ওয়ারেন্টি|\b(contrat|contrato|garantie|garantía)\b/iu],
+  ["contract", /\b(contract(?:ual)?|liabilit\w+|indemnif\w+|insurance|warrant(?:y|ies)|payments?|invoices?|liquidated|intellectual property|terminat\w+|performance security|source code|sub-?contract\w*|disbursements?|audit rights|own(?:s|ership)\b[^.]{0,20}\bdata)\b|চুক্তি|ওয়ারেন্টি|\b(contrat|contrato|garantie|garantía)\b/iu],
   ["scored", /\b(describe|demonstrate|explain|methodology|approach|work ?plan|show how|outline|points|scored|set out|propose[sd]?|evidence of results|logical framework|curriculum|sustainab\w+)\b|বর্ণনা|পদ্ধতি|কর্মপরিকল্পনা|\b(décrire|démarche|méthodologie|describir|metodología)\b/iu],
 ];
-export function classifyRequirement(quote: string, strength: Strength): ReqType {
-  for (const [type, re] of RULES) if (re.test(quote)) return type;
+const HEADINGS: [ReqType, RegExp][] = [
+  ["eligibility", /\b(eligib\w*|qualif\w*|who (?:can|may) apply|éligib\w*|requisitos)\b|যোগ্যতা/iu],
+  ["contract", /\b(contract (?:terms|conditions)|(?:grant|general|special) conditions|terms and conditions|condiciones)\b|চুক্তির শর্ত/iu],
+];
+/** Rules read the clause without its bracketed form names, then use the section heading as context. */
+export function classifyRequirement(quote: string, strength: Strength, heading = ""): ReqType {
+  for (const [type, re] of HEADINGS) if (re.test(heading)) return type;
+  const plain = quote.replace(/\([^)]*\)/g, " ");
+  if (/\b(?:Form|Annex)\s+[A-Z]{0,3}-?\d/.test(plain) && strength === "must" && !/template/i.test(plain)) return "mandatory";
+  for (const [type, re] of RULES) if (re.test(plain)) return type;
   return strength === "must" ? "mandatory" : "scored";
 }
 const VAGUE = /\b(adequate|appropriate|reasonable|sufficient|as needed|where possible|if applicable|suitable|timely|regularly|to be (?:confirmed|determined|announced)|TBD|TBC|as soon as possible)\b|উপযুক্ত|পর্যাপ্ত|\b(adéquat\w*|suffisant\w*|adecuad\w*|suficiente)\b/iu;
@@ -83,10 +91,11 @@ export function shortTitle(quote: string): string {
   return (t.charAt(0).toUpperCase() + t.slice(1) + (words.length > 9 ? "…" : "")).slice(0, 150);
 }
 
-type Clause = { ref: string; text: string; page: number };
+type Clause = { ref: string; text: string; page: number; heading: string };
 /** Splits a page into numbered clauses. PDF text often loses line breaks, so numbers inside a line also start a clause. */
 export function toClauses(pages: PageText[]): Clause[] {
   const out: Clause[] = [];
+  let heading = "";
   for (const p of pages) {
     const text = p.text.replace(/\r/g, "").replace(/([.;:।)])[ \t]+((?:\d{1,2}|[০-৯]{1,2})(?:\.(?:\d{1,2}|[০-৯]{1,2})){1,3})[ \t]+(?=[\p{Lu}\p{Lo}])/gu, "$1\n$2 ");
     let cur: Clause | null = null;
@@ -95,17 +104,18 @@ export function toClauses(pages: PageText[]): Clause[] {
       if (!line) { cur = null; continue; }
       const m = line.match(/^((?:[0-9০-৯]{1,2})(?:\.[0-9০-৯]{1,2}){0,3}|[A-Z]{1,3}-?\d{1,3}|\([a-z0-9]{1,3}\)|[-•*])[.)]?\s+(.*)$/u);
       if (m) {
-        cur = { ref: normDigits(m[1]).replace(/^[-•*]$/, ""), text: m[2], page: p.number };
+        if (/^[0-9০-৯]{1,2}$/.test(m[1]) && m[2].length < 70 && !strengthOf(m[2])) heading = m[2];
+        cur = { ref: normDigits(m[1]).replace(/^[-•*]$/, ""), text: m[2], page: p.number, heading };
         out.push(cur);
       } else if (cur) cur.text += ` ${line}`;
-      else { cur = { ref: "", text: line, page: p.number }; out.push(cur); }
+      else { cur = { ref: "", text: line, page: p.number, heading }; out.push(cur); }
     }
   }
   return out;
 }
 
 const ZONES: [RegExp, string][] = [
-  [/\b(dhaka|bangladesh)\b|ঢাকা|বাংলাদেশ সময়/iu, "Asia/Dhaka"], [/\b(nairobi|kenya|EAT|east africa)\b/i, "Africa/Nairobi"], [/\b(new york|eastern(?: standard)? time|EST|EDT|ET)\b/, "America/New_York"],
+  [/\b(dhaka|bangladesh)\b|ঢাকা|বাংলাদেশ সময়/iu, "Asia/Dhaka"], [/\b(nairobi|kenya|EAT|east africa)\b/i, "Africa/Nairobi"], [/\b(New York|[Ee]astern(?: [Ss]tandard)? [Tt]ime|EST|EDT|ET)\b/, "America/New_York"],
   [/\b(central time|chicago|CST)\b/i, "America/Chicago"], [/\b(pacific time|los angeles|PST)\b/i, "America/Los_Angeles"], [/\b(london|GMT)\b/, "Europe/London"], [/\bUTC\b/, "UTC"],
   [/\b(paris|geneva|brussels|CET)\b/i, "Europe/Paris"], [/\bmadrid\b/i, "Europe/Madrid"], [/\b(delhi|IST|india)\b/, "Asia/Kolkata"], [/\bmanila\b/i, "Asia/Manila"], [/\bdakar\b/i, "Africa/Dakar"], [/\b(bogot[aá]|lima)\b/i, "America/Bogota"],
 ];
@@ -178,7 +188,7 @@ export function extractDocument(pages: PageText[], opts: { timezone?: string } =
       for (const f of s.matchAll(/\b(?:Form|Annex|Formulaire|Formulario)\s+[A-Z]{0,3}-?\d{0,2}[A-Z]?\b(?:\s*\([^)]{3,60}\))?|ফরম\s*[০-৯\d]+/gu)) {
         const name = squash(f[0]);
         const key = name.replace(/\s*\(.*/, "");
-        if (/\d|[A-Z]$/.test(key) && !forms.some((x) => x.name.replace(/\s*\(.*/, "") === key)) forms.push({ name, quote: s, page: c.page });
+        if (/\d|[A-Z]$/.test(normDigits(key)) && !forms.some((x) => x.name.replace(/\s*\(.*/, "") === key)) forms.push({ name, quote: s, page: c.page });
       }
       for (const f of s.matchAll(/\bISO(?:\/IEC)?\s?\d{4,5}(?::\d{4})?|\b(?:tax clearance|trade licen[cs]e|registration|audited)\s*(?:certificate|accounts|statements)?/gi)) {
         const name = squash(f[0]);
@@ -189,7 +199,7 @@ export function extractDocument(pages: PageText[], opts: { timezone?: string } =
       if (!strength) continue;
       if (ISSUER_SUBJECT.test(s) && !BIDDER.test(s)) { dropped.push({ quote: s, reason: "Describes what the issuer does, not the bidder" }); continue; }
       if (!quoteCheck(s, pages.find((p) => p.number === c.page)?.text ?? "")) { dropped.push({ quote: s, reason: "Quote not found word for word in the source" }); continue; }
-      const type = classifyRequirement(s, strength);
+      const type = classifyRequirement(s, strength, c.heading);
       if (!method && type === "submission" && /\b(portal|e-?mail|sealed|online|hand)\b|পোর্টাল/iu.test(s)) method = s.slice(0, 290);
       const vague = s.match(VAGUE);
       n++;
